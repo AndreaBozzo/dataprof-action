@@ -77,10 +77,11 @@ Hints tell dataprof what a column means when its values alone do not. Each input
     temporal-pairs: |
       ordered_at,shipped_at
     policy: |
-      {"column_types": {"order_id": "identifier"}, "forbid_findings": ["key_duplicates"]}
+      {"column_types": {"order_id": "identifier"}, "min_value": {"amount": 0},
+       "forbid_findings": ["key_duplicates", "temporal_order_violations"]}
 ```
 
-`identifier-columns` declares the table's key: the first one present feeds the uniqueness score and the `key_duplicates` finding, and identifier columns raise no high-cardinality warning. A hinted column is reported with type `identifier`, so `column_types` names that type for it; `"integer"` there fails the gate with a message saying the hint set the type. `temporal-columns` adds a column's dates to the staleness checks. `positive-columns` expects non-negative values. `temporal-pairs` takes one `START,END` pair per line and checks the dates are in order; quote a name that holds a comma CSV-style (`"start,date",end`). Hints have no policy file keys.
+`identifier-columns` declares the table's key: the first one present feeds the uniqueness score and the `key_duplicates` finding, and identifier columns raise no high-cardinality warning. A hinted column is reported with type `identifier`, so `column_types` names that type for it; `"integer"` there fails the gate with a message saying the hint set the type. `temporal-columns` adds a column's dates to the staleness checks. `positive-columns` adds a sign rule to the accuracy score: a negative value lowers the score but fails no check by itself, so the example also sets `min_value`. `temporal-pairs` takes one `START,END` pair per line and counts the rows whose end comes before their start, which `forbid_findings: ["temporal_order_violations"]` turns into a failure; quote a name that holds a comma CSV-style (`"start,date",end`). Hints have no policy file keys.
 
 ### Policy File
 
@@ -222,7 +223,7 @@ Each GitHub-hosted job starts on a fresh runner, so files written by `promote` d
 | `reference-date` | Date (`YYYY-MM-DD`) that `max_date_age` and timeliness measure against instead of the run date (`--reference-date`; dataprof 0.15.0+) | No | `''` |
 | `identifier-columns` | Newline-separated key columns (`--identifier-column` per line; dataprof 0.15.0+) | No | `''` |
 | `temporal-columns` | Newline-separated columns whose dates count in staleness checks (`--temporal-column` per line; dataprof 0.15.0+) | No | `''` |
-| `positive-columns` | Newline-separated columns whose values must not be negative (`--positive-column` per line; dataprof 0.15.0+) | No | `''` |
+| `positive-columns` | Newline-separated columns whose negative values lower the accuracy score; use `min_value` in `policy` to fail them (`--positive-column` per line; dataprof 0.15.0+) | No | `''` |
 | `temporal-pairs` | One `START,END` pair per line, CSV quotes for a name with a comma (`--temporal-pair` per line; dataprof 0.15.0+) | No | `''` |
 | `dataprof-version` | Version of `dataprof` to install from PyPI (minimum `0.14.1`, `latest`, or an exact pre-release) | No | `0.15.0` |
 | `python-version` | Optional Python version (3.11 or newer) to set up via `actions/setup-python` | No | `''` |

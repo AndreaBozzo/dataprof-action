@@ -87,12 +87,12 @@ inputs:
     default: ''
 
   positive-columns:
-    description: 'Newline-separated column names whose numeric values must not be negative (--positive-column per line; dataprof 0.15.0 or newer)'
+    description: 'Newline-separated column names whose negative values lower the accuracy score; add min_value to policy to fail them (--positive-column per line; dataprof 0.15.0 or newer)'
     required: false
     default: ''
 
   temporal-pairs:
-    description: 'One START,END column pair per line whose dates must be in order; CSV quotes for a name with a comma (--temporal-pair per line; dataprof 0.15.0 or newer)'
+    description: 'One START,END column pair per line whose out-of-order dates are counted (forbid the temporal_order_violations finding to fail them); CSV quotes for a name with a comma (--temporal-pair per line; dataprof 0.15.0 or newer)'
     required: false
     default: ''
 

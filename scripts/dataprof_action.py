@@ -170,7 +170,7 @@ def validate_inputs_for_version(config: ActionConfig) -> None:
     A version that does not start with release numbers is left to dataprof.
     """
     release = _release_numbers(config.dataprof_version)
-    if release is None or release >= (0, 15, 0):
+    if release is None or release + (0,) * (3 - len(release)) >= (0, 15, 0):
         return
     used = [name for field, name in _INPUTS_SINCE_0_15 if getattr(config, field)]
     if used:
