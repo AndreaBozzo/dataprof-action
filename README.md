@@ -4,13 +4,15 @@ A GitHub composite action that profiles CSV, JSON, JSONL, and Parquet files and 
 
 ## Requirements
 
-- **Minimum dataprof version**: `0.14.1` (installed as a Python wheel into an isolated virtual environment under `$RUNNER_TEMP`; no Rust toolchain is installed and nothing is built at job runtime).
+- **dataprof version**: `0.15.0` by default, `0.14.1` at minimum (installed as a Python wheel into an isolated virtual environment under `$RUNNER_TEMP`; no Rust toolchain is installed and nothing is built at job runtime). The `reference-date`, `identifier-columns`, `temporal-columns`, `positive-columns` and `temporal-pairs` inputs need `0.15.0` or newer; with an older `dataprof-version` the step stops with an error naming the input.
 - **Python**: CPython 3.11 or newer on the runner, or configured via the optional `python-version` input.
 - **Runners**: `ubuntu-latest`, `macos-latest`, and `windows-latest`.
 
 The action delegates all profiling, scoring, baseline comparison, and verdict decisions to `dataprof.check`. It sets GitHub outputs from the `--json` result (and from the saved `--report` profile for single-source runs), writes a Markdown job summary, and maps the exit code to the step status.
 
 ## Usage Examples
+
+State what the data must hold as rules. Each rule is a check with its own status, so a failed gate says which column broke which rule. The overall quality score is a summary of the profile and is available as an output; use it as a gate only next to rules (see [Quality Score Threshold](#quality-score-threshold)).
 
 ### Single File Gate
 
@@ -20,7 +22,14 @@ The action delegates all profiling, scoring, baseline comparison, and verdict de
   uses: AndreaBozzo/dataprof-action@v2
   with:
     file: data/orders.csv
-    quality-threshold: '85'
+    policy: |
+      {
+        "min_rows": 1000,
+        "unique_columns": ["order_id"],
+        "max_null_count": {"customer_id": 0},
+        "column_types": {"order_id": "integer", "ordered_at": "date"},
+        "max_date_age": {"ordered_at": 2}
+      }
 ```
 
 ### Directory Check (Multi-Source)
@@ -32,11 +41,47 @@ The action delegates all profiling, scoring, baseline comparison, and verdict de
   with:
     file: data/drops/
     recursive: 'true'
-    quality-threshold: '80'
+    policy: policies/drops.json
     export-json-path: reports/gate.json
 ```
 
-Passing a directory, a glob pattern matching multiple files, or multiple space- or newline-separated paths runs `dataprof.check` in multi-source mode and lets dataprof decide the combined verdict.
+Passing a directory, a glob pattern matching multiple files, or multiple space- or newline-separated paths runs `dataprof.check` in multi-source mode and lets dataprof decide the combined verdict. The rules apply to every source.
+
+### A Batch Decided at Its Extraction Date
+
+`max_date_age` and the timeliness checks measure against the run date by default, so a rerun of an old batch can fail only because time passed. `reference-date` fixes the date the batch is judged at, and the verdict stays the same whenever the job runs:
+
+```yaml
+- name: Check the extracted batch
+  uses: AndreaBozzo/dataprof-action@v2
+  with:
+    file: data/orders.csv
+    reference-date: ${{ steps.extract.outputs.date }}
+    policy: |
+      {"max_date_age": {"ordered_at": 2}, "min_rows": 1000}
+```
+
+### Column Hints
+
+Hints tell dataprof what a column means when its values alone do not. Each input takes one column per line and applies to every source of the step:
+
+```yaml
+- name: Check orders with column hints
+  uses: AndreaBozzo/dataprof-action@v2
+  with:
+    file: data/orders.csv
+    identifier-columns: |
+      order_id
+    positive-columns: |
+      amount
+    temporal-pairs: |
+      ordered_at,shipped_at
+    policy: |
+      {"column_types": {"order_id": "identifier"}, "min_value": {"amount": 0},
+       "forbid_findings": ["key_duplicates", "temporal_order_violations"]}
+```
+
+`identifier-columns` declares the table's key: the first one present feeds the uniqueness score and the `key_duplicates` finding, and identifier columns raise no high-cardinality warning. A hinted column is reported with type `identifier`, so `column_types` names that type for it; `"integer"` there fails the gate with a message saying the hint set the type. `temporal-columns` adds a column's dates to the staleness checks. `positive-columns` adds a sign rule to the accuracy score: a negative value lowers the score but fails no check by itself, so the example also sets `min_value`. `temporal-pairs` takes one `START,END` pair per line and counts the rows whose end comes before their start, which `forbid_findings: ["temporal_order_violations"]` turns into a failure; quote a name that holds a comma CSV-style (`"start,date",end`). Hints have no policy file keys.
 
 ### Policy File
 
@@ -64,6 +109,20 @@ The policy can also be written inline, so a workflow needs no extra file in the 
         "max_null_count": {"customer_id": 0},
         "max_date_age": {"ordered_at": 2}
       }
+```
+
+### Quality Score Threshold
+
+`quality-threshold` fails the gate when the overall score falls below a number. The score summarises the whole profile, and its definition changes between dataprof releases: dataprof 0.15.0 scores only what each dimension measures, so the same file can score higher than on 0.14.1. Pair a threshold with rules, and re-check the number when you raise `dataprof-version`:
+
+```yaml
+- name: Check rules and keep a score floor
+  uses: AndreaBozzo/dataprof-action@v2
+  with:
+    file: data/orders.csv
+    quality-threshold: '85'
+    policy: |
+      {"min_rows": 1000, "max_null_count": {"customer_id": 0}}
 ```
 
 ### Use the Verdict in a Publish Job
@@ -161,7 +220,12 @@ Each GitHub-hosted job starts on a fresh runner, so files written by `promote` d
 | `fail-on-issues` | Fail the step on exit code `1` (verdict `fail`) | No | `true` |
 | `fail-on-inconclusive` | Fail the step on exit code `2` (verdict `inconclusive`). Exit code `3` always fails | No | `true` |
 | `export-json-path` | Path to write the raw `--json` document from `dataprof.check` | No | `''` |
-| `dataprof-version` | Version of `dataprof` to install from PyPI (minimum `0.14.1`, `latest`, or an exact pre-release) | No | `0.14.1` |
+| `reference-date` | Date (`YYYY-MM-DD`) that `max_date_age` and timeliness measure against instead of the run date (`--reference-date`; dataprof 0.15.0+) | No | `''` |
+| `identifier-columns` | Newline-separated key columns (`--identifier-column` per line; dataprof 0.15.0+) | No | `''` |
+| `temporal-columns` | Newline-separated columns whose dates count in staleness checks (`--temporal-column` per line; dataprof 0.15.0+) | No | `''` |
+| `positive-columns` | Newline-separated columns whose negative values lower the accuracy score; use `min_value` in `policy` to fail them (`--positive-column` per line; dataprof 0.15.0+) | No | `''` |
+| `temporal-pairs` | One `START,END` pair per line, CSV quotes for a name with a comma (`--temporal-pair` per line; dataprof 0.15.0+) | No | `''` |
+| `dataprof-version` | Version of `dataprof` to install from PyPI (minimum `0.14.1`, `latest`, or an exact pre-release) | No | `0.15.0` |
 | `python-version` | Optional Python version (3.11 or newer) to set up via `actions/setup-python` | No | `''` |
 
 ## Outputs
@@ -171,14 +235,14 @@ Absent values are empty strings, never `"0"`. Score outputs (`quality-score` and
 | Output | Description |
 | --- | --- |
 | `verdict` | Gate verdict decided by dataprof: `pass`, `fail`, `inconclusive`, or `error` |
-| `quality-score` | Overall quality score (`0-100`) from the saved profile report (single source only) |
+| `quality-score` | Overall quality score (`0-100`) from the saved profile report, a summary of the profile; the verdict comes from the rules (single source only) |
 | `completeness-score` | Completeness score (`0-100`) (single source only) |
 | `uniqueness-score` | Uniqueness score (`0-100`) (single source only) |
 | `validity-score` | Validity score (`0-100`) (single source only) |
 | `consistency-score` | Consistency score (`0-100`) (single source only) |
 | `timeliness-score` | Timeliness score (`0-100`) (single source only) |
-| `accuracy-score` | Accuracy score (`0-100`) (single source only) |
-| `precision-score` | Precision score (`0-100`) (single source only) |
+| `accuracy-score` | Accuracy score (`0-100`); from dataprof 0.15.0 scored from range and sign rules only, outliers are a diagnostic (single source only) |
+| `precision-score` | Precision score (`0-100`); from dataprof 0.15.0 precision is an unscored diagnostic, so this is empty (single source only) |
 | `violations-count` | Number of checks with status `failed` across evaluated sources |
 | `unevaluated-count` | Number of checks with status `not_evaluated` across evaluated sources |
 | `errors-count` | Number of source or invocation errors |

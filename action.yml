@@ -71,10 +71,35 @@ inputs:
     required: false
     default: ''
 
-  dataprof-version:
-    description: 'Version of dataprof to install from PyPI (minimum 0.14.1, default 0.14.1; supports latest and exact pre-releases)'
+  reference-date:
+    description: 'Calendar date (YYYY-MM-DD) that max_date_age and timeliness measure against, instead of the run date (--reference-date; dataprof 0.15.0 or newer)'
     required: false
-    default: '0.14.1'
+    default: ''
+
+  identifier-columns:
+    description: 'Newline-separated column names to treat as identifiers (--identifier-column per line; dataprof 0.15.0 or newer)'
+    required: false
+    default: ''
+
+  temporal-columns:
+    description: 'Newline-separated column names whose dates count in staleness checks (--temporal-column per line; dataprof 0.15.0 or newer)'
+    required: false
+    default: ''
+
+  positive-columns:
+    description: 'Newline-separated column names whose negative values lower the accuracy score; add min_value to policy to fail them (--positive-column per line; dataprof 0.15.0 or newer)'
+    required: false
+    default: ''
+
+  temporal-pairs:
+    description: 'One START,END column pair per line whose out-of-order dates are counted (forbid the temporal_order_violations finding to fail them); CSV quotes for a name with a comma (--temporal-pair per line; dataprof 0.15.0 or newer)'
+    required: false
+    default: ''
+
+  dataprof-version:
+    description: 'Version of dataprof to install from PyPI (minimum 0.14.1, default 0.15.0; supports latest and exact pre-releases)'
+    required: false
+    default: '0.15.0'
 
   python-version:
     description: 'Optional Python version to install with actions/setup-python (must be 3.11 or newer)'
@@ -87,7 +112,7 @@ outputs:
     value: ${{ steps.quality-analysis.outputs.verdict }}
 
   quality-score:
-    description: 'Overall data quality score (0-100) from the saved profile report; single source only, empty when absent'
+    description: 'Overall quality score (0-100) from the saved profile report, a summary of the profile; the verdict comes from the rules. Single source only, empty when absent'
     value: ${{ steps.quality-analysis.outputs.quality-score }}
 
   completeness-score:
@@ -111,11 +136,11 @@ outputs:
     value: ${{ steps.quality-analysis.outputs.timeliness-score }}
 
   accuracy-score:
-    description: 'Accuracy dimension score (0-100); single source only, empty when absent'
+    description: 'Accuracy dimension score (0-100); from dataprof 0.15.0 scored from range and sign rules only, outliers are a diagnostic. Single source only, empty when absent'
     value: ${{ steps.quality-analysis.outputs.accuracy-score }}
 
   precision-score:
-    description: 'Precision dimension score (0-100); single source only, empty when absent'
+    description: 'Precision dimension score (0-100); from dataprof 0.15.0 precision is an unscored diagnostic, so this is empty. Single source only, empty when absent'
     value: ${{ steps.quality-analysis.outputs.precision-score }}
 
   violations-count:
@@ -196,7 +221,7 @@ runs:
           exit 1
         fi
 
-        REQUESTED="${INPUT_DATAPROF_VERSION:-0.14.1}"
+        REQUESTED="${INPUT_DATAPROF_VERSION:-0.15.0}"
         if [ "$REQUESTED" = "latest" ]; then
           RESOLVED_VERSION="$("$BASE_PYTHON" -c '
         import json, sys, urllib.request
@@ -261,5 +286,10 @@ runs:
         INPUT_FAIL_ON_ISSUES: ${{ inputs.fail-on-issues }}
         INPUT_FAIL_ON_INCONCLUSIVE: ${{ inputs.fail-on-inconclusive }}
         INPUT_EXPORT_JSON_PATH: ${{ inputs.export-json-path }}
+        INPUT_REFERENCE_DATE: ${{ inputs.reference-date }}
+        INPUT_IDENTIFIER_COLUMNS: ${{ inputs.identifier-columns }}
+        INPUT_TEMPORAL_COLUMNS: ${{ inputs.temporal-columns }}
+        INPUT_POSITIVE_COLUMNS: ${{ inputs.positive-columns }}
+        INPUT_TEMPORAL_PAIRS: ${{ inputs.temporal-pairs }}
         INPUT_DATAPROF_VERSION: ${{ steps.setup-dataprof.outputs.version }}
       run: '"$DATAPROF_PYTHON" "$ACTION_PATH/scripts/dataprof_action.py"'

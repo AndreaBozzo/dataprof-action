@@ -42,7 +42,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1']
+        dataprof-version: ['0.14.1', '0.15.0']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -89,17 +89,21 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1']
+        dataprof-version: ['0.14.1', '0.15.0']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # The dirty file breaks two rules on every supported dataprof version: a
+      # missing email and a repeated id. Its overall score moved between
+      # releases (77.82 on 0.14.1, 95.78 on 0.15.0), so the fail tests do not
+      # rest on a score threshold.
       - name: Check dirty CSV with fail-on-issues false
         id: dirty
         uses: ./
         with:
           file: test/data/csv/dirty_data.csv
-          quality-threshold: '95'
+          policy: '{"max_null_count": {"email": 0}, "unique_columns": ["id"]}'
           fail-on-issues: 'false'
           dataprof-version: ${{ matrix.dataprof-version }}
 
@@ -111,7 +115,7 @@ jobs:
           QUALITY_SCORE: ${{ steps.dirty.outputs.quality-score }}
         run: |
           test "$VERDICT" = "fail"
-          test "$VIOLATIONS_COUNT" = "1"
+          test "$VIOLATIONS_COUNT" = "2"
           test "$FILES_ANALYZED" = "1"
           test -n "$QUALITY_SCORE"
 
@@ -121,7 +125,7 @@ jobs:
         uses: ./
         with:
           file: test/data/csv/dirty_data.csv
-          quality-threshold: '95'
+          policy: '{"max_null_count": {"email": 0}, "unique_columns": ["id"]}'
           fail-on-issues: 'true'
           dataprof-version: ${{ matrix.dataprof-version }}
 
@@ -133,6 +137,23 @@ jobs:
           test "$OUTCOME" = "failure"
           test "$VERDICT" = "fail"
 
+      - name: Check a score floor the dirty CSV misses on every version
+        id: score-floor
+        uses: ./
+        with:
+          file: test/data/csv/dirty_data.csv
+          quality-threshold: '99'
+          fail-on-issues: 'false'
+          dataprof-version: ${{ matrix.dataprof-version }}
+
+      - name: Assert the score floor fails
+        env:
+          VERDICT: ${{ steps.score-floor.outputs.verdict }}
+          VIOLATIONS_COUNT: ${{ steps.score-floor.outputs.violations-count }}
+        run: |
+          test "$VERDICT" = "fail"
+          test "$VIOLATIONS_COUNT" = "1"
+
   test-inconclusive:
     name: Inconclusive (${{ matrix.os }}, dataprof ${{ matrix.dataprof-version }})
     runs-on: ${{ matrix.os }}
@@ -140,7 +161,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1']
+        dataprof-version: ['0.14.1', '0.15.0']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -195,7 +216,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1']
+        dataprof-version: ['0.14.1', '0.15.0']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -255,7 +276,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1']
+        dataprof-version: ['0.14.1', '0.15.0']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -298,7 +319,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1']
+        dataprof-version: ['0.14.1', '0.15.0']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -343,3 +364,86 @@ jobs:
           test "$VERDICT" = "pass"
           test "$VIOLATIONS_COUNT" = "0"
           test "$FILES_ANALYZED" = "1"
+
+  test-reference-date:
+    name: Reference Date (${{ matrix.os }}, dataprof 0.15.0)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # The newest hire_date is 2021-04-30. Judged at 2021-05-15 it is 15 days
+      # old and passes; judged at 2021-06-30 it is 61 days old and fails. Both
+      # verdicts hold on any day the job runs, where the run date would fail both.
+      - name: Check at a reference date inside the allowed age
+        id: within
+        uses: ./
+        with:
+          file: test/data/csv/clean_data.csv
+          policy: '{"max_date_age": {"hire_date": 30}}'
+          reference-date: '2021-05-15'
+          dataprof-version: '0.15.0'
+
+      - name: Check at a reference date past the allowed age
+        id: past
+        uses: ./
+        with:
+          file: test/data/csv/clean_data.csv
+          policy: '{"max_date_age": {"hire_date": 30}}'
+          reference-date: '2021-06-30'
+          fail-on-issues: 'false'
+          dataprof-version: '0.15.0'
+
+      - name: Assert the reference date decides the verdict
+        env:
+          WITHIN: ${{ steps.within.outputs.verdict }}
+          PAST: ${{ steps.past.outputs.verdict }}
+        run: |
+          test "$WITHIN" = "pass"
+          test "$PAST" = "fail"
+
+  test-hints:
+    name: Column Hints (${{ matrix.os }}, dataprof ${{ matrix.dataprof-version }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        dataprof-version: ['0.14.1', '0.15.0']
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check with an identifier hint and a key rule
+        id: hints
+        continue-on-error: true
+        uses: ./
+        with:
+          file: test/data/csv/dirty_data.csv
+          identifier-columns: |
+            id
+          policy: '{"forbid_findings": ["key_duplicates"]}'
+          fail-on-issues: 'false'
+          dataprof-version: ${{ matrix.dataprof-version }}
+
+      # 0.15.0 reads the hint, so the repeated ids raise key_duplicates; 0.14.1
+      # has no hint flags, so the action stops before running dataprof.
+      - name: Assert the hint result for each version
+        env:
+          VERSION: ${{ matrix.dataprof-version }}
+          OUTCOME: ${{ steps.hints.outcome }}
+          VERDICT: ${{ steps.hints.outputs.verdict }}
+          SUMMARY: ${{ steps.hints.outputs.analysis-summary }}
+        run: |
+          if [ "$VERSION" = "0.14.1" ]; then
+            test "$OUTCOME" = "failure"
+            test "$VERDICT" = "error"
+            case "$SUMMARY" in *"needs dataprof 0.15.0 or newer"*) ;; *) echo "$SUMMARY"; exit 1 ;; esac
+          else
+            test "$OUTCOME" = "success"
+            test "$VERDICT" = "fail"
+          fi
