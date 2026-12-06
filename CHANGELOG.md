@@ -2,7 +2,7 @@
 
 All notable changes to the DataProf GitHub Action are documented in this file.
 
-## [2.1.0] - Unreleased
+## [2.1.0] - 2026-12-06
 
 Adopts dataprof 0.15.0.
 
