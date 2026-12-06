@@ -10,7 +10,7 @@ Adopts dataprof 0.15.0.
 
 - `dataprof-version` defaults to `0.15.0`. `0.14.1` stays the minimum.
 - The README leads with rules (`min_rows`, `unique_columns`, null limits, `column_types`, `max_date_age`); `quality-threshold` moves to its own example, paired with rules. dataprof 0.15.0 scores only what each dimension measures, so the same file can score higher than on 0.14.1.
-- `quality-score` and the dimension outputs are described as summaries of the profile. `precision-score` is normally empty (precision is an unscored diagnostic), and from dataprof 0.15.0 `accuracy-score` comes from range and sign rules only.
+- `quality-score` and the dimension outputs are described as summaries of the profile. From dataprof 0.15.0, `precision-score` is empty (precision is an unscored diagnostic) and `accuracy-score` comes from range and sign rules only.
 
 ### Added
 

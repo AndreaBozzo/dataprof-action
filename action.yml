@@ -140,7 +140,7 @@ outputs:
     value: ${{ steps.quality-analysis.outputs.accuracy-score }}
 
   precision-score:
-    description: 'Precision dimension score (0-100); dataprof reports precision as an unscored diagnostic, so this is normally empty. Single source only, empty when absent'
+    description: 'Precision dimension score (0-100); from dataprof 0.15.0 precision is an unscored diagnostic, so this is empty. Single source only, empty when absent'
     value: ${{ steps.quality-analysis.outputs.precision-score }}
 
   violations-count:

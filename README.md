@@ -241,7 +241,7 @@ Absent values are empty strings, never `"0"`. Score outputs (`quality-score` and
 | `consistency-score` | Consistency score (`0-100`) (single source only) |
 | `timeliness-score` | Timeliness score (`0-100`) (single source only) |
 | `accuracy-score` | Accuracy score (`0-100`); from dataprof 0.15.0 scored from range and sign rules only, outliers are a diagnostic (single source only) |
-| `precision-score` | Precision score (`0-100`); dataprof reports precision as an unscored diagnostic, so this is normally empty (single source only) |
+| `precision-score` | Precision score (`0-100`); from dataprof 0.15.0 precision is an unscored diagnostic, so this is empty (single source only) |
 | `violations-count` | Number of checks with status `failed` across evaluated sources |
 | `unevaluated-count` | Number of checks with status `not_evaluated` across evaluated sources |
 | `errors-count` | Number of source or invocation errors |
