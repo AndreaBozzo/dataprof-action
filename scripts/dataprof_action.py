@@ -47,6 +47,15 @@ _STATUS_LABELS: dict[str, str] = {
 MAX_STEP_SUMMARY_BYTES = 900 * 1024  # 900 KiB; GitHub drops summaries over 1 MiB
 _WINDOWS_CMDLINE_LIMIT = 32_767
 
+# Inputs whose dataprof.check flags first shipped in dataprof 0.15.0.
+_INPUTS_SINCE_0_15: tuple[tuple[str, str], ...] = (
+    ("reference_date", "reference-date"),
+    ("identifier_columns", "identifier-columns"),
+    ("temporal_columns", "temporal-columns"),
+    ("positive_columns", "positive-columns"),
+    ("temporal_pairs", "temporal-pairs"),
+)
+
 
 class ActionInputError(ValueError):
     """Raised when an action input cannot be parsed before invoking dataprof."""
@@ -64,6 +73,33 @@ def parse_bool(value: str | None, *, name: str, default: bool) -> bool:
     if cleaned == "false":
         return False
     raise ActionInputError(f"input {name!r} must be 'true' or 'false', got {value!r}")
+
+
+def parse_lines(value: str | None) -> tuple[str, ...]:
+    """Split a newline-separated input into its non-empty lines, each stripped.
+
+    Each line becomes one argument, so a column name may hold spaces or commas.
+    """
+    if not value:
+        return ()
+    return tuple(line.strip() for line in value.splitlines() if line.strip())
+
+
+def _release_numbers(version: str) -> tuple[int, ...] | None:
+    """Return the leading release numbers of a version (``0.15.0rc1`` -> ``(0, 15, 0)``)."""
+    numbers: list[int] = []
+    for part in version.strip().split("."):
+        digits = ""
+        for char in part:
+            if not char.isdigit():
+                break
+            digits += char
+        if not digits:
+            break
+        numbers.append(int(digits))
+        if len(digits) != len(part):
+            break
+    return tuple(numbers) or None
 
 
 @dataclass(frozen=True)
@@ -84,6 +120,11 @@ class ActionConfig:
     fail_on_inconclusive: bool = True
     export_json_path: str = ""
     dataprof_version: str = ""
+    reference_date: str = ""
+    identifier_columns: tuple[str, ...] = ()
+    temporal_columns: tuple[str, ...] = ()
+    positive_columns: tuple[str, ...] = ()
+    temporal_pairs: tuple[str, ...] = ()
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> ActionConfig:
@@ -115,6 +156,28 @@ class ActionConfig:
             ),
             export_json_path=env.get("INPUT_EXPORT_JSON_PATH", "").strip(),
             dataprof_version=env.get("INPUT_DATAPROF_VERSION", "").strip(),
+            reference_date=env.get("INPUT_REFERENCE_DATE", "").strip(),
+            identifier_columns=parse_lines(env.get("INPUT_IDENTIFIER_COLUMNS")),
+            temporal_columns=parse_lines(env.get("INPUT_TEMPORAL_COLUMNS")),
+            positive_columns=parse_lines(env.get("INPUT_POSITIVE_COLUMNS")),
+            temporal_pairs=parse_lines(env.get("INPUT_TEMPORAL_PAIRS")),
+        )
+
+
+def validate_inputs_for_version(config: ActionConfig) -> None:
+    """Reject inputs the pinned dataprof version cannot pass to ``dataprof.check``.
+
+    A version that does not start with release numbers is left to dataprof.
+    """
+    release = _release_numbers(config.dataprof_version)
+    if release is None or release >= (0, 15, 0):
+        return
+    used = [name for field, name in _INPUTS_SINCE_0_15 if getattr(config, field)]
+    if used:
+        names = ", ".join(repr(name) for name in used)
+        raise ActionInputError(
+            f"input {names} needs dataprof 0.15.0 or newer, but dataprof-version is "
+            f"{config.dataprof_version}; raise dataprof-version or remove the input"
         )
 
 
@@ -291,6 +354,16 @@ def build_check_command(
         cmd.append("--allow-missing-baseline")
     if config.promote:
         cmd.extend(["--promote", config.promote])
+    for flag, values in (
+        ("--reference-date", (config.reference_date,) if config.reference_date else ()),
+        ("--identifier-column", config.identifier_columns),
+        ("--temporal-column", config.temporal_columns),
+        ("--positive-column", config.positive_columns),
+        ("--temporal-pair", config.temporal_pairs),
+    ):
+        for value in values:
+            # The "=" form keeps a value that starts with "-" from reading as a flag.
+            cmd.append(f"{flag}={value}")
     if report_path is not None:
         cmd.extend(["--report", str(report_path)])
     cmd.append("--")
@@ -952,6 +1025,7 @@ def run_action(
         )
 
     try:
+        validate_inputs_for_version(config)
         validate_export_path_aliasing(config)
         config = materialize_inline_policy(
             config, Path(active_env.get("RUNNER_TEMP") or tempfile.gettempdir())

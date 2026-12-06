@@ -2,6 +2,21 @@
 
 All notable changes to the DataProf GitHub Action are documented in this file.
 
+## [2.1.0] - Unreleased
+
+Adopts dataprof 0.15.0.
+
+### Changed
+
+- `dataprof-version` defaults to `0.15.0`. `0.14.1` stays the minimum.
+- The README leads with rules (`min_rows`, `unique_columns`, null limits, `column_types`, `max_date_age`); `quality-threshold` moves to its own example, paired with rules. dataprof 0.15.0 scores only what each dimension measures, so the same file can score higher than on 0.14.1.
+- `quality-score` and the dimension outputs are described as summaries of the profile. `precision-score` is normally empty (precision is an unscored diagnostic), and from dataprof 0.15.0 `accuracy-score` comes from range and sign rules only.
+
+### Added
+
+- Inputs `reference-date`, `identifier-columns`, `temporal-columns`, `positive-columns` and `temporal-pairs`, passed to `dataprof.check` as `--reference-date`, `--identifier-column`, `--temporal-column`, `--positive-column` and `--temporal-pair`. The list inputs take one entry per line, and each line becomes one argument, without a shell. They need dataprof 0.15.0 or newer: with an older `dataprof-version` the step stops with exit code 3 and an error naming the input, before dataprof runs.
+- End-to-end tests run on dataprof 0.14.1 and 0.15.0. The fail tests break rules (`max_null_count`, `unique_columns`) instead of a score threshold, with a separate score-floor step, and new jobs cover `reference-date` and the identifier hint.
+
 ## [2.0.0] - 2026-11-22
 
 Breaking rewrite targeting `dataprof >= 0.14.1` and `python -m dataprof.check`.

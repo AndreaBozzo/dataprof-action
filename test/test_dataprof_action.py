@@ -483,6 +483,110 @@ def test_run_action_exit_2_respects_fail_on_inconclusive_false(
 
 
 # ---------------------------------------------------------------------------
+# dataprof 0.15.0 inputs: reference date and column hints
+# ---------------------------------------------------------------------------
+
+HINT_ENV = {
+    "INPUT_FILE": "data/orders.csv",
+    "INPUT_REFERENCE_DATE": " 2026-06-01 ",
+    "INPUT_IDENTIFIER_COLUMNS": "order_id\n\n  line no  \n",
+    "INPUT_TEMPORAL_COLUMNS": "shipped_at\r\n",
+    "INPUT_POSITIVE_COLUMNS": "-amount",
+    "INPUT_TEMPORAL_PAIRS": 'ordered_at,shipped_at\n"start,date",end\n',
+}
+
+
+def test_hint_inputs_become_one_argument_per_line() -> None:
+    cfg = da.ActionConfig.from_env(HINT_ENV)
+    cmd = da.build_check_command(cfg, ["data/orders.csv"], python_executable="python")
+    assert cmd == [
+        "python",
+        "-m",
+        "dataprof.check",
+        "--json",
+        "--reference-date=2026-06-01",
+        "--identifier-column=order_id",
+        "--identifier-column=line no",
+        "--temporal-column=shipped_at",
+        "--positive-column=-amount",
+        "--temporal-pair=ordered_at,shipped_at",
+        '--temporal-pair="start,date",end',
+        "--",
+        "data/orders.csv",
+    ]
+
+
+def test_empty_hint_inputs_pass_nothing() -> None:
+    cfg = da.ActionConfig.from_env(
+        {key: "" if key != "INPUT_FILE" else value for key, value in HINT_ENV.items()}
+        | {"INPUT_IDENTIFIER_COLUMNS": "\n  \n"}
+    )
+    cmd = da.build_check_command(cfg, ["data/orders.csv"], python_executable="python")
+    assert cmd == ["python", "-m", "dataprof.check", "--json", "--", "data/orders.csv"]
+
+
+@pytest.mark.parametrize(
+    ("version", "rejected"),
+    [
+        ("0.14.1", True),
+        ("0.14.9", True),
+        ("0.15.0", False),
+        ("0.15.0rc1", False),
+        ("0.16.2", False),
+        ("1.0.0", False),
+        ("", False),
+        ("not-a-version", False),
+    ],
+)
+def test_hint_inputs_need_dataprof_0_15(version: str, rejected: bool) -> None:
+    cfg = da.ActionConfig.from_env(HINT_ENV | {"INPUT_DATAPROF_VERSION": version})
+    if rejected:
+        with pytest.raises(da.ActionInputError) as exc:
+            da.validate_inputs_for_version(cfg)
+        message = str(exc.value)
+        for name in ("reference-date", "identifier-columns", "temporal-pairs"):
+            assert name in message
+        assert "needs dataprof 0.15.0 or newer" in message
+        assert version in message
+    else:
+        da.validate_inputs_for_version(cfg)
+
+
+def test_older_dataprof_without_hint_inputs_is_accepted() -> None:
+    cfg = da.ActionConfig.from_env(
+        {"INPUT_FILE": "data/orders.csv", "INPUT_DATAPROF_VERSION": "0.14.1"}
+    )
+    da.validate_inputs_for_version(cfg)
+
+
+def test_run_action_rejects_hint_inputs_on_older_dataprof(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def no_dataprof(*_args: Any, **_kwargs: Any) -> None:
+        raise AssertionError("dataprof must not run")
+
+    monkeypatch.setattr(da.subprocess, "run", no_dataprof)
+    gh_out = tmp_path / "out.txt"
+    gh_sum = tmp_path / "summary.md"
+    rc = da.run_action(
+        env={
+            "INPUT_FILE": "data/orders.csv",
+            "INPUT_REFERENCE_DATE": "2026-06-01",
+            "INPUT_DATAPROF_VERSION": "0.14.1",
+            "GITHUB_OUTPUT": str(gh_out),
+            "GITHUB_STEP_SUMMARY": str(gh_sum),
+            "RUNNER_TEMP": str(tmp_path),
+        },
+        python_executable=sys.executable,
+    )
+    assert rc == 3
+    out_text = gh_out.read_text(encoding="utf-8")
+    assert "verdict=error\n" in out_text
+    assert "needs dataprof 0.15.0 or newer" in out_text
+    assert "reference-date" in gh_sum.read_text(encoding="utf-8")
+
+
+# ---------------------------------------------------------------------------
 # Review fixes: literal glob paths, ENAMETOOLONG, cmd limit, aliasing, export
 # failure, and summary size cap
 # ---------------------------------------------------------------------------
