@@ -270,7 +270,7 @@ Absent values are empty strings, never `"0"`. Score outputs (`quality-score` and
 
 - `v2` installs the `dataprof` Python wheel into a virtual environment under `$RUNNER_TEMP` instead of installing Rust and running `cargo install dataprof`.
 - Requires `dataprof >= 0.14.1` and Python `>= 3.11`.
-- Default `dataprof-version` changed from `latest` to `0.14.1`.
+- Default `dataprof-version` changed from `latest` to a pinned release: `0.14.1` in v2.0.0, `0.15.0` from v2.1.0.
 
 ### Input Changes
 
