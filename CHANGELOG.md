@@ -2,7 +2,9 @@
 
 All notable changes to the DataProf GitHub Action are documented in this file.
 
-## [Unreleased]
+## [2.2.0] - 2026-12-07
+
+Tracks the dataprof 0.15 series; the default installs dataprof 0.15.1.
 
 ### Changed
 
@@ -11,6 +13,7 @@ All notable changes to the DataProf GitHub Action are documented in this file.
 ### Added
 
 - `dataprof-version` output: the version installed after resolving a series or `latest`.
+- The end-to-end tests run on dataprof 0.14.1 and the `0.15` series, so they test the patch users get. A weekly scheduled run catches a new dataprof patch that breaks the Action.
 
 ## [2.1.0] - 2026-12-06
 
