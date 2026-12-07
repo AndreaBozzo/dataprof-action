@@ -406,6 +406,39 @@ jobs:
           test "$WITHIN" = "pass"
           test "$PAST" = "fail"
 
+  test-default-version:
+    name: Default Version (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check with the default dataprof-version
+        id: default
+        uses: ./
+        with:
+          file: test/data/csv/clean_data.csv
+
+      - name: Check with an exact dataprof-version
+        id: exact
+        uses: ./
+        with:
+          file: test/data/csv/clean_data.csv
+          dataprof-version: '0.15.0'
+
+      - name: Assert the default installs a 0.15 patch and an exact pin stays exact
+        env:
+          DEFAULT_VERSION: ${{ steps.default.outputs.dataprof-version }}
+          EXACT_VERSION: ${{ steps.exact.outputs.dataprof-version }}
+        run: |
+          echo "default resolved to $DEFAULT_VERSION"
+          [[ "$DEFAULT_VERSION" =~ ^0\.15\.[0-9]+$ ]]
+          test "$EXACT_VERSION" = "0.15.0"
+
   test-hints:
     name: Column Hints (${{ matrix.os }}, dataprof ${{ matrix.dataprof-version }})
     runs-on: ${{ matrix.os }}

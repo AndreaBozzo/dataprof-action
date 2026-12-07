@@ -97,9 +97,9 @@ inputs:
     default: ''
 
   dataprof-version:
-    description: 'Version of dataprof to install from PyPI (minimum 0.14.1, default 0.15.0; supports latest and exact pre-releases)'
+    description: 'Version of dataprof to install from PyPI: a series such as 0.15 (the newest stable patch of it, the default), latest, or an exact version or pre-release (minimum 0.14.1)'
     required: false
-    default: '0.15.0'
+    default: '0.15'
 
   python-version:
     description: 'Optional Python version to install with actions/setup-python (must be 3.11 or newer)'
@@ -159,6 +159,10 @@ outputs:
     description: 'Number of skipped files in a multi-source run'
     value: ${{ steps.quality-analysis.outputs.skipped-count }}
 
+  dataprof-version:
+    description: 'The dataprof version installed, after resolving a series or latest (e.g. 0.15.1 for 0.15)'
+    value: ${{ steps.setup-dataprof.outputs.version }}
+
   file-path:
     description: 'The file input passed to the action'
     value: ${{ steps.quality-analysis.outputs.file-path }}
@@ -193,6 +197,7 @@ runs:
       shell: bash
       env:
         INPUT_DATAPROF_VERSION: ${{ inputs.dataprof-version }}
+        ACTION_PATH: ${{ github.action_path }}
       run: |
         set -euo pipefail
 
@@ -221,16 +226,8 @@ runs:
           exit 1
         fi
 
-        REQUESTED="${INPUT_DATAPROF_VERSION:-0.15.0}"
-        if [ "$REQUESTED" = "latest" ]; then
-          RESOLVED_VERSION="$("$BASE_PYTHON" -c '
-        import json, sys, urllib.request
-        with urllib.request.urlopen("https://pypi.org/pypi/dataprof/json", timeout=30) as resp:
-            sys.stdout.write(json.load(resp)["info"]["version"])
-        ')"
-        else
-          RESOLVED_VERSION="$REQUESTED"
-        fi
+        REQUESTED="${INPUT_DATAPROF_VERSION:-0.15}"
+        RESOLVED_VERSION="$("$BASE_PYTHON" "${ACTION_PATH}/scripts/resolve_dataprof_version.py" "$REQUESTED")" || exit 1
 
         if [ -z "$RESOLVED_VERSION" ]; then
           echo "::error::Could not resolve dataprof version from PyPI."
