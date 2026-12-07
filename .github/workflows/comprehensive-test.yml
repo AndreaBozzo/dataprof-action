@@ -422,12 +422,14 @@ jobs:
         uses: ./
         with:
           file: test/data/csv/clean_data.csv
+          quality-threshold: '80'
 
       - name: Check with an exact dataprof-version
         id: exact
         uses: ./
         with:
           file: test/data/csv/clean_data.csv
+          quality-threshold: '80'
           dataprof-version: '0.15.0'
 
       - name: Assert the default installs a 0.15 patch and an exact pin stays exact
