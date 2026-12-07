@@ -2,6 +2,16 @@
 
 All notable changes to the DataProf GitHub Action are documented in this file.
 
+## [Unreleased]
+
+### Changed
+
+- `dataprof-version` defaults to `0.15`: the newest stable `0.15.x` release on PyPI, so dataprof patch releases reach workflows without a new Action release. Pre-releases and yanked releases are skipped. Any `MAJOR.MINOR` series works the same way; `latest` and exact versions behave as before.
+
+### Added
+
+- `dataprof-version` output: the version installed after resolving a series or `latest`.
+
 ## [2.1.0] - 2026-12-06
 
 Adopts dataprof 0.15.0.

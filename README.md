@@ -4,7 +4,7 @@ A GitHub composite action that profiles CSV, JSON, JSONL, and Parquet files and 
 
 ## Requirements
 
-- **dataprof version**: `0.15.0` by default, `0.14.1` at minimum (installed as a Python wheel into an isolated virtual environment under `$RUNNER_TEMP`; no Rust toolchain is installed and nothing is built at job runtime). The `reference-date`, `identifier-columns`, `temporal-columns`, `positive-columns` and `temporal-pairs` inputs need `0.15.0` or newer; with an older `dataprof-version` the step stops with an error naming the input.
+- **dataprof version**: the newest `0.15.x` patch on PyPI by default (`0.15`), `0.14.1` at minimum. Patch releases reach your workflow without a new Action release; pin an exact version such as `0.15.0` for runs that must not change (installed as a Python wheel into an isolated virtual environment under `$RUNNER_TEMP`; no Rust toolchain is installed and nothing is built at job runtime). The `reference-date`, `identifier-columns`, `temporal-columns`, `positive-columns` and `temporal-pairs` inputs need `0.15.0` or newer; with an older `dataprof-version` the step stops with an error naming the input.
 - **Python**: CPython 3.11 or newer on the runner, or configured via the optional `python-version` input.
 - **Runners**: `ubuntu-latest`, `macos-latest`, and `windows-latest`.
 
@@ -225,7 +225,7 @@ Each GitHub-hosted job starts on a fresh runner, so files written by `promote` d
 | `temporal-columns` | Newline-separated columns whose dates count in staleness checks (`--temporal-column` per line; dataprof 0.15.0+) | No | `''` |
 | `positive-columns` | Newline-separated columns whose negative values lower the accuracy score; use `min_value` in `policy` to fail them (`--positive-column` per line; dataprof 0.15.0+) | No | `''` |
 | `temporal-pairs` | One `START,END` pair per line, CSV quotes for a name with a comma (`--temporal-pair` per line; dataprof 0.15.0+) | No | `''` |
-| `dataprof-version` | Version of `dataprof` to install from PyPI (minimum `0.14.1`, `latest`, or an exact pre-release) | No | `0.15.0` |
+| `dataprof-version` | Version of `dataprof` to install from PyPI: a series such as `0.15` (its newest stable patch), `latest`, or an exact version or pre-release (minimum `0.14.1`) | No | `0.15` |
 | `python-version` | Optional Python version (3.11 or newer) to set up via `actions/setup-python` | No | `''` |
 
 ## Outputs
@@ -247,6 +247,7 @@ Absent values are empty strings, never `"0"`. Score outputs (`quality-score` and
 | `unevaluated-count` | Number of checks with status `not_evaluated` across evaluated sources |
 | `errors-count` | Number of source or invocation errors |
 | `skipped-count` | Number of skipped files in a multi-source run |
+| `dataprof-version` | The `dataprof` version installed, after resolving a series or `latest` |
 | `file-path` | The `file` input passed to the action |
 | `files-analyzed` | Number of sources that produced a gate result |
 | `json-export-path` | Path to the exported `--json` document when `export-json-path` was set |
@@ -270,7 +271,7 @@ Absent values are empty strings, never `"0"`. Score outputs (`quality-score` and
 
 - `v2` installs the `dataprof` Python wheel into a virtual environment under `$RUNNER_TEMP` instead of installing Rust and running `cargo install dataprof`.
 - Requires `dataprof >= 0.14.1` and Python `>= 3.11`.
-- Default `dataprof-version` changed from `latest` to a pinned release: `0.14.1` in v2.0.0, `0.15.0` from v2.1.0.
+- Default `dataprof-version` changed from `latest` to a pinned release: `0.14.1` in v2.0.0, `0.15.0` in v2.1.0, the `0.15` series from v2.2.0.
 
 ### Input Changes
 
