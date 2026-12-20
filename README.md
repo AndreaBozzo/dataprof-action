@@ -4,7 +4,7 @@ A GitHub composite action that profiles CSV, JSON, JSONL, and Parquet files and 
 
 ## Requirements
 
-- **dataprof version**: the newest `0.15.x` patch on PyPI by default (`0.15`), `0.14.1` at minimum. Patch releases reach your workflow without a new Action release; pin an exact version such as `0.15.0` for runs that must not change (installed as a Python wheel into an isolated virtual environment under `$RUNNER_TEMP`; no Rust toolchain is installed and nothing is built at job runtime). The `reference-date`, `identifier-columns`, `temporal-columns`, `positive-columns` and `temporal-pairs` inputs need `0.15.0` or newer; with an older `dataprof-version` the step stops with an error naming the input.
+- **dataprof version**: the newest `0.16.x` patch on PyPI by default (`0.16`), `0.14.1` at minimum. Patch releases reach your workflow without a new Action release; pin an exact version such as `0.15.0` for runs that must not change (installed as a Python wheel into an isolated virtual environment under `$RUNNER_TEMP`; no Rust toolchain is installed and nothing is built at job runtime). The `reference-date`, `identifier-columns`, `temporal-columns`, `positive-columns` and `temporal-pairs` inputs need `0.15.0` or newer; with an older `dataprof-version` the step stops with an error naming the input.
 - **Python**: CPython 3.11 or newer on the runner, or configured via the optional `python-version` input.
 - **Runners**: `ubuntu-latest`, `macos-latest`, and `windows-latest`.
 
@@ -225,7 +225,7 @@ Each GitHub-hosted job starts on a fresh runner, so files written by `promote` d
 | `temporal-columns` | Newline-separated columns whose dates count in staleness checks (`--temporal-column` per line; dataprof 0.15.0+) | No | `''` |
 | `positive-columns` | Newline-separated columns whose negative values lower the accuracy score; use `min_value` in `policy` to fail them (`--positive-column` per line; dataprof 0.15.0+) | No | `''` |
 | `temporal-pairs` | One `START,END` pair per line, CSV quotes for a name with a comma (`--temporal-pair` per line; dataprof 0.15.0+) | No | `''` |
-| `dataprof-version` | Version of `dataprof` to install from PyPI: a series such as `0.15` (its newest stable patch), `latest`, or an exact version or pre-release (minimum `0.14.1`) | No | `0.15` |
+| `dataprof-version` | Version of `dataprof` to install from PyPI: a series such as `0.16` (its newest stable patch), `latest`, or an exact version or pre-release (minimum `0.14.1`) | No | `0.16` |
 | `python-version` | Optional Python version (3.11 or newer) to set up via `actions/setup-python` | No | `''` |
 
 ## Outputs
@@ -271,7 +271,7 @@ Absent values are empty strings, never `"0"`. Score outputs (`quality-score` and
 
 - `v2` installs the `dataprof` Python wheel into a virtual environment under `$RUNNER_TEMP` instead of installing Rust and running `cargo install dataprof`.
 - Requires `dataprof >= 0.14.1` and Python `>= 3.11`.
-- Default `dataprof-version` changed from `latest` to a pinned release: `0.14.1` in v2.0.0, `0.15.0` in v2.1.0, the `0.15` series from v2.2.0.
+- Default `dataprof-version` changed from `latest` to a pinned release: `0.14.1` in v2.0.0, `0.15.0` in v2.1.0, the `0.15` series in v2.2.0, the `0.16` series from v2.3.0.
 
 ### Input Changes
 

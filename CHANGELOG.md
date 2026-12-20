@@ -2,6 +2,15 @@
 
 All notable changes to the DataProf GitHub Action are documented in this file.
 
+## [2.3.0] - 2026-12-20
+
+Tracks the dataprof 0.16 series; the default installs dataprof 0.16.0.
+
+### Changed
+
+- `dataprof-version` defaults to `0.16`. Pin `0.15` to stay on the previous series. A baseline saved by dataprof 0.15 can make date rules inconclusive on 0.16; save a 0.16 report as the new baseline (see the dataprof 0.16.0 release notes).
+- The end-to-end tests run on dataprof 0.14.1 and the `0.16` series.
+
 ## [2.2.0] - 2026-12-07
 
 Tracks the dataprof 0.15 series; the default installs dataprof 0.15.1.

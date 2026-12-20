@@ -97,9 +97,9 @@ inputs:
     default: ''
 
   dataprof-version:
-    description: 'Version of dataprof to install from PyPI: a series such as 0.15 (the newest stable patch of it, the default), latest, or an exact version or pre-release (minimum 0.14.1)'
+    description: 'Version of dataprof to install from PyPI: a series such as 0.16 (the newest stable patch of it, the default), latest, or an exact version or pre-release (minimum 0.14.1)'
     required: false
-    default: '0.15'
+    default: '0.16'
 
   python-version:
     description: 'Optional Python version to install with actions/setup-python (must be 3.11 or newer)'
@@ -160,7 +160,7 @@ outputs:
     value: ${{ steps.quality-analysis.outputs.skipped-count }}
 
   dataprof-version:
-    description: 'The dataprof version installed, after resolving a series or latest (e.g. 0.15.1 for 0.15)'
+    description: 'The dataprof version installed, after resolving a series or latest (e.g. 0.16.0 for 0.16)'
     value: ${{ steps.setup-dataprof.outputs.version }}
 
   file-path:
@@ -226,7 +226,7 @@ runs:
           exit 1
         fi
 
-        REQUESTED="${INPUT_DATAPROF_VERSION:-0.15}"
+        REQUESTED="${INPUT_DATAPROF_VERSION:-0.16}"
         RESOLVED_VERSION="$("$BASE_PYTHON" "${ACTION_PATH}/scripts/resolve_dataprof_version.py" "$REQUESTED")" || exit 1
 
         if [ -z "$RESOLVED_VERSION" ]; then

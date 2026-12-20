@@ -46,7 +46,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1', '0.15']
+        dataprof-version: ['0.14.1', '0.16']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -93,7 +93,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1', '0.15']
+        dataprof-version: ['0.14.1', '0.16']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -165,7 +165,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1', '0.15']
+        dataprof-version: ['0.14.1', '0.16']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -220,7 +220,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1', '0.15']
+        dataprof-version: ['0.14.1', '0.16']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -280,7 +280,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1', '0.15']
+        dataprof-version: ['0.14.1', '0.16']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -323,7 +323,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1', '0.15']
+        dataprof-version: ['0.14.1', '0.16']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -370,7 +370,7 @@ jobs:
           test "$FILES_ANALYZED" = "1"
 
   test-reference-date:
-    name: Reference Date (${{ matrix.os }}, dataprof 0.15)
+    name: Reference Date (${{ matrix.os }}, dataprof 0.16)
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -390,7 +390,7 @@ jobs:
           file: test/data/csv/clean_data.csv
           policy: '{"max_date_age": {"hire_date": 30}}'
           reference-date: '2021-05-15'
-          dataprof-version: '0.15'
+          dataprof-version: '0.16'
 
       - name: Check at a reference date past the allowed age
         id: past
@@ -400,7 +400,7 @@ jobs:
           policy: '{"max_date_age": {"hire_date": 30}}'
           reference-date: '2021-06-30'
           fail-on-issues: 'false'
-          dataprof-version: '0.15'
+          dataprof-version: '0.16'
 
       - name: Assert the reference date decides the verdict
         env:
@@ -436,13 +436,13 @@ jobs:
           quality-threshold: '80'
           dataprof-version: '0.15.0'
 
-      - name: Assert the default installs a 0.15 patch and an exact pin stays exact
+      - name: Assert the default installs a 0.16 patch and an exact pin stays exact
         env:
           DEFAULT_VERSION: ${{ steps.default.outputs.dataprof-version }}
           EXACT_VERSION: ${{ steps.exact.outputs.dataprof-version }}
         run: |
           echo "default resolved to $DEFAULT_VERSION"
-          [[ "$DEFAULT_VERSION" =~ ^0\.15\.[0-9]+$ ]]
+          [[ "$DEFAULT_VERSION" =~ ^0\.16\.[0-9]+$ ]]
           test "$EXACT_VERSION" = "0.15.0"
 
   test-hints:
@@ -452,7 +452,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        dataprof-version: ['0.14.1', '0.15']
+        dataprof-version: ['0.14.1', '0.16']
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
