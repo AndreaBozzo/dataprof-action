@@ -572,13 +572,16 @@ def format_expected(expected: Mapping[str, Any] | None) -> str:
 
 
 def format_check_target(check: Mapping[str, Any]) -> str:
-    """Format the column, dimension, or finding target of a check."""
+    """Format the column, column key, dimension, or finding target of a check."""
     if check.get("column") is not None:
         return f"column `{check['column']}`"
     if check.get("dimension") is not None:
         return f"dimension `{check['dimension']}`"
     if check.get("finding") is not None:
         return f"finding `{check['finding']}`"
+    key = check.get("key")
+    if isinstance(key, Mapping) and key.get("columns"):
+        return "key " + ", ".join(f"`{column}`" for column in key["columns"])
     return "-"
 
 

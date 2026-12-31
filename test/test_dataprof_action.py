@@ -866,6 +866,21 @@ def test_emit_error_run_survives_export_write_failure(
     assert "::error::failed to write export-json-path" in stderr_text
 
 
+@pytest.mark.parametrize(
+    ("check", "expected"),
+    [
+        ({"code": "unique_column", "column": "id"}, "column `id`"),
+        (
+            {"code": "unique_key", "key": {"columns": ["target", "location"]}},
+            "key `target`, `location`",
+        ),
+        ({"code": "min_rows"}, "-"),
+    ],
+)
+def test_format_check_target(check: dict[str, Any], expected: str) -> None:
+    assert da.format_check_target(check) == expected
+
+
 def test_render_step_summary_caps_large_multi_source_and_keeps_json_complete(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

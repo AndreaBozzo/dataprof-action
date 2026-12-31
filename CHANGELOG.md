@@ -2,6 +2,12 @@
 
 All notable changes to the DataProf GitHub Action are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- The job summary names the columns of a `unique_key` check in the Target column, which showed `-`.
+
 ## [2.3.0] - 2026-12-20
 
 Tracks the dataprof 0.16 series; the default installs dataprof 0.16.0.
