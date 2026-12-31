@@ -2,7 +2,7 @@
 
 All notable changes to the DataProf GitHub Action are documented in this file.
 
-## [Unreleased]
+## [2.3.1] - 2026-12-31
 
 ### Fixed
 
